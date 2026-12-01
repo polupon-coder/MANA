@@ -16,7 +16,10 @@ const CADUCA = 24 * 60 * 60 * 1000; // las partidas se borran tras un día sin c
 // La página es la misma que en claude.ai; aquí se le indica que hable con este servidor
 let pagina = '';
 let paginaEn = '';
-const conServidor = (html) => html.replace('<head>', '<head>\n<script>window.MANA_SERVIDOR = true;</script>');
+const conServidor = (html) => html.replace('<head>', '<head>\n<script>window.MANA_SERVIDOR = true;</script>\n<script src="/instalar-app.js" defer></script>');
+// Archivos para instalar el juego como app (pantalla completa)
+const APP = path.join(__dirname, '..', 'app-instalable');
+const ARCHIVOS_APP = { '/instalar-app.js': 'text/javascript', '/sw-app.js': 'text/javascript', '/manifest-app.webmanifest': 'application/manifest+json', '/icono-app-192.png': 'image/png', '/icono-app-512.png': 'image/png' };
 function cargarPagina() {
   pagina = conServidor(fs.readFileSync(JUEGO, 'utf8'));
   paginaEn = fs.existsSync(JUEGO_EN) ? conServidor(fs.readFileSync(JUEGO_EN, 'utf8')) : pagina;
@@ -70,6 +73,10 @@ const servidor = http.createServer(async (req, res) => {
   const ruta = url.searchParams.get('ruta');
   try {
     if (url.pathname === '/healthz') return json(res, 200, { ok: true });
+    if (ARCHIVOS_APP[url.pathname]) {
+      res.writeHead(200, { 'Content-Type': ARCHIVOS_APP[url.pathname], 'Cache-Control': 'no-cache' });
+      return res.end(fs.readFileSync(path.join(APP, url.pathname.slice(1))));
+    }
     const en = url.pathname === '/en' || url.pathname === '/en/';
     if (en || url.pathname === '/' || url.pathname === '/index.html') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
